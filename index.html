@@ -327,9 +327,9 @@ footer{border-top:1.5px solid var(--ink);margin-top:54px;padding:22px 0 60px;fon
   <h2>Abstract</h2>
   <div class="body">
     <p class="lede measure">StepJEPA teaches a language model to reason without writing. It thinks one logical step at a time in latent space, thinks longer when the problem is deeper, and stops when it is done.</p>
-    <p class="measure">Chain-of-thought (CoT) reasons one token at a time, and latent methods that skip the tokens think in a fixed number of slots, so neither can simply think longer when a problem is deeper than anything seen in training. We introduce StepJEPA, which makes one logical step the unit of latent reasoning. A single causal transformer trained with a Joint-Embedding Predictive Architecture (JEPA) objective predicts the next step in representation space, adds one latent step per logical step, halts when done, and can decode any step back to text, with under 1% extra parameters.</p>
-    <p class="measure">Trained from scratch, a StepJEPA with 19M non-embedding parameters learns deductive proofs (ProntoQA) to 98.6% across five seeds, while CoT and every latent baseline stay at chance. On arithmetic problems deeper than any seen in training, its lead grows with scale: with a 1B Llama-3.2 backbone it beats CoT by 25.0 points without writing a single reasoning token.</p>
-    <p class="measure">Removing only the JEPA loss erases these gains, and probing each step shows that predicting transitions in representation space preserves the intermediate values the model must carry from step to step. StepJEPA is the strongest matched latent reasoner in almost every setting we test and needs 3.2× fewer forward passes than CoT, which keeps an edge on natural-language word problems that we trace to the limited working memory of a compact latent state. Taken together, the results indicate the potential for adaptive latent thinking as a paradigm shift in how language models learn to reason.</p>
+    <p class="measure">A central divide separates explicit chain-of-thought (CoT) reasoning, which verbalizes one surface token at a time, from representation-space world models, which aim to predict and plan over abstract states. We introduce StepJEPA, a novel framework that establishes adaptive latent thinking as an alternative reasoning mechanism to CoT within LLMs. StepJEPA makes one logical reasoning step the unit of latent state prediction. By adapting off-the-shelf autoregressive transformers (&lt;&nbsp;1% additional parameters), StepJEPA encodes each logical step into a compact latent state, predicts step-to-step transitions in representation space via a Joint-Embedding Predictive Architecture (JEPA) objective, halts reasoning adaptively, and decodes any latent step into readable text on demand.</p>
+    <p class="measure">StepJEPA unlocks capabilities absent in prior approaches and CoT. First, it teaches models as small as 19M parameters compositional deduction from scratch, where every baseline fails, achieving near-perfect accuracy. Second, its depth generalization scales with model capacity, and enables models to execute coherent latent reasoning chains much longer than what they are trained on, reaching +25 points over explicit CoT at 1B parameters on out-of-distribution mathematical reasoning. Third, StepJEPA reduces inference-time latency by condensing verbose reasoning into atomic latent steps that require 3.2× fewer forward passes than CoT, while outperforming every matched latent baseline on GSM8k. Finally, on-demand step decoding enables the direct diagnosis of StepJEPA’s limitations, motivating future approaches.</p>
+    <p class="measure">We demonstrate the causal necessity of representation-space prediction via JEPA in unlocking unprecedented capabilities within LLMs, paving the way for deliberative planning in representation space for powerful and efficient reasoning.</p>
   </div>
 </section>
 
@@ -467,7 +467,7 @@ footer{border-top:1.5px solid var(--ink);margin-top:54px;padding:22px 0 60px;fon
     </div>
 
     <h3>The JEPA loss is what makes it generalise</h3>
-    <p class="measure">Remove that one term and keep the architecture, data, latent loop and decoder the same. Accuracy falls in 11 of the 14 settings tested.</p>
+    <p class="measure">Remove that one term and keep the architecture, data, latent loop and decoder the same. Accuracy falls in 10 of the 14 settings tested.</p>
 <div class="abl" role="table" aria-label="Accuracy with and without the JEPA loss">
 <div class="abl-row" role="row"><div class="abl-name" role="rowheader"><span class="g">Mazes longer than training</span><span class="set">14 cells, trained on 4–12, with a 19M model from scratch</span></div><div class="abl-bars" role="cell"><div class="pair"><span class="lbl">With JEPA loss</span><span class="track"><span class="bar b-sj" style="--v:48.5"></span></span><span class="n strong">48.5</span></div><div class="pair"><span class="lbl">Without</span><span class="track"><span class="bar b-lat" style="--v:0.0"></span></span><span class="n">0.0</span></div></div></div>
 <div class="abl-row" role="row"><div class="abl-name" role="rowheader"><span class="g">Logic proofs</span><span class="set">ProntoQA, 19M non-embedding parameters, from scratch (chance is 50)</span></div><div class="abl-bars" role="cell"><div class="pair"><span class="lbl">With JEPA loss</span><span class="track"><span class="bar b-sj" style="--v:98.6"></span></span><span class="n strong">98.6</span></div><div class="pair"><span class="lbl">Without</span><span class="track"><span class="bar b-lat" style="--v:51.5"></span></span><span class="n">51.5</span></div></div></div>
@@ -527,7 +527,7 @@ footer{border-top:1.5px solid var(--ink);margin-top:54px;padding:22px 0 60px;fon
       <li><strong>Chain-of-thought still leads on natural-language word problems.</strong> On GSM8k it scores 62.0% to StepJEPA’s 46.7% at 1B, and 48.5% to 45.4% at 124M.</li>
       <li><strong>Deep deduction is still out of reach.</strong> On symmetric multi-hop deduction at 1B, accuracy falls to 60.5% at 9–10 hops, where chain-of-thought stays at 99.9%.</li>
       <li><strong>Training needs worked solutions split into steps,</strong> and costs substantially more than standard fine-tuning, even though inference is fast.</li>
-      <li><strong>Working memory is small.</strong> Each latent step is two vectors, and the paper traces chain-of-thought’s remaining lead to that limit.</li>
+      <li><strong>Working memory is small.</strong> Each latent step is two vectors, and the paper traces chain-of-thought’s remaining lead to that limit. Widening each step to four vectors lifts a 19M model trained from scratch past chain-of-thought on 8-step math (34.2% vs 30.3%).</li>
     </ul>
   </div>
 </section>
@@ -600,7 +600,7 @@ footer{border-top:1.5px solid var(--ink);margin-top:54px;padding:22px 0 60px;fon
   hit.addEventListener('pointerleave',function(){cross.setAttribute('visibility','hidden');tip.classList.remove('on');});
 
 
-  /* ----- decoded steps: three examples from Table 6 (124M GPT-2, trained on GSM8k only) ----- */
+  /* ----- decoded steps: three examples from Table 4 (124M GPT-2, trained on GSM8k only) ----- */
   var CASES=[
     {task:'GSM8k',q:'Toulouse has 2\u00d7 as many sheep as Charleston, who has 4\u00d7 Seattle\u2019s 20 sheep. Total sheep?',
      steps:['4 \u00d7 20 = 80','2 \u00d7 80 = 160','80 + 160 + 20 = 260'],ans:'260',gold:'260',nfe:9,
